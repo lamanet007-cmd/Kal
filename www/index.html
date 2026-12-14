@@ -109,4 +109,43 @@ $('krIngredients').onclick=e=>{let b=e.target.closest('[data-ri]');if(b){draft.s
 $('krList').onclick=e=>{let a=e.target.closest('[data-ra]'),d=e.target.closest('[data-rd]');if(d){recipes.splice(+d.dataset.rd,1);W('kal_recipes',recipes);rr()}if(a){let x=recipes[+a.dataset.ra],db=R('kal_diary',{}),date=$('date').value;db[date]??=[];db[date].push({name:x.name+' (1 porce)',g:100,kcal:x.kcal/x.servings,p:x.p/x.servings,c:x.c/x.servings,f:x.f/x.servings,meal:'Oběd'});W('kal_diary',db);if(window.render)window.render();alert('Porce přidána do oběda.')}};
 $('kpCalc').onclick=()=>{let age=+$('kpAge').value,h=+$('kpHeight').value,w=+$('kpWeight').value;if(age<14||age>100||h<100||h>230||w<30||w>300){$('kpResult').textContent='Zkontroluj věk, výšku a hmotnost.';return}let b=10*w+6.25*h-5*age+($('kpSex').value==='male'?5:-161),t=b*+$('kpActivity').value,target=Math.max(1200,Math.round((t+ +$('kpGoal').value)/50)*50),p=Math.round(w*1.6),f=Math.round(target*.28/9),cc=Math.max(0,Math.round((target-p*4-f*9)/4));$('kpResult').innerHTML='<b>Bazální metabolismus:</b> '+Math.round(b)+' kcal<br><b>Odhad výdeje:</b> '+Math.round(t)+' kcal<br><b>Navržený příjem:</b> '+target+' kcal';$('goal').value=target;$('kpProtein').value=p;$('kpFat').value=f;$('kpCarbs').value=cc};
 $('kpSave').onclick=()=>{W('kal_macro_goals',{p:+$('kpProtein').value,c:+$('kpCarbs').value,f:+$('kpFat').value});W('kal_profile',{sex:$('kpSex').value,age:+$('kpAge').value,height:+$('kpHeight').value,weight:+$('kpWeight').value,activity:$('kpActivity').value,goal:$('kpGoal').value});alert('Cíle makroživin uloženy.');if(window.render)window.render()};
-const backup=$('backup');backup.onclick=()=>{let data={version:3,createdAt:new Date().toISOString(),diary:R('kal_diary',{}),goal:R('kal_goal',2000),customFoods:R('kal_custom_foods',[]),recipes:R('kal_recipes',[]),macroGoals:R('kal_macro_goals',{}),activities:R('kal_activities',{}),water:R('kal_water',{}),weights:R('kal_weights',[]),waterGoal:R('kal_water_goal',2000)};let b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kal-kompletni-zaloha.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rr();document.addEventListener('click',e=>{if(e.target.closest('[data-kt="recipes"]'))rr()})})();</script></body></html>
+const backup=$('backup');backup.onclick=()=>{let data={version:3,createdAt:new Date().toISOString(),diary:R('kal_diary',{}),goal:R('kal_goal',2000),customFoods:R('kal_custom_foods',[]),recipes:R('kal_recipes',[]),macroGoals:R('kal_macro_goals',{}),activities:R('kal_activities',{}),water:R('kal_water',{}),weights:R('kal_weights',[]),waterGoal:R('kal_water_goal',2000)};let b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kal-kompletni-zaloha.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rr();document.addEventListener('click',e=>{if(e.target.closest('[data-kt="recipes"]'))rr()})})();</script>
+<script>
+/* Offline searchable food catalogue: TempoLife food nutrition dataset (CC-BY-4.0). */
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const oldSearch=$('search').onclick,oldResultsClick=$('results').onclick;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const aliases=[
+['jablko','apple','Jablko'],['banan','banana','Banán'],['brambor','potato','Brambory'],['kure','chicken','Kuřecí maso'],['vejce','egg','Vejce'],['mleko','milk','Mléko'],['chleb','bread','Chléb'],['rohlik','bread roll','Pečivo'],['ryze','rice','Rýže'],['oves','oat','Ovesné vločky'],['jogurt','yogurt','Jogurt'],['rajce','tomato','Rajče'],['okurka','cucumber','Okurka'],['veprove','pork','Vepřové maso'],['hovezi','beef','Hovězí maso'],['mrkev','carrot','Mrkev'],['cibule','onion','Cibule'],['losos','salmon','Losos'],['syr','cheese','Sýr'],['maslo','butter','Máslo'],['pomeranc','orange','Pomeranč'],['jahod','strawberry','Jahody'],['fazol','bean','Fazole'],['tvaroh','quark','Tvaroh']
+];
+let foods=[],loaded=false,lastLocal=[];
+function translatedName(name){const n=norm(name);const a=aliases.find(x=>n.includes(x[1]));return a?a[2]+' ('+name+')':name}
+function matches(q){const n=norm(q);const alias=aliases.find(x=>n.includes(x[0]));const term=alias?norm(alias[1]):n;return foods.filter(x=>norm(x.name).includes(term)||(x.brand&&norm(x.brand).includes(n))).slice(0,20)}
+async function localSearch(){
+ const q=$('q').value.trim();if(q.length<2)return;
+ if(!loaded){$('status').textContent='Načítám místní databázi potravin…';return}
+ await Promise.resolve(oldSearch?.call($('search')));
+ const found=matches(q);lastLocal=found;
+ const html=found.length?'<div class="notice"><b>Vlastní databáze potravin · '+found.length+' výsledků</b></div>'+found.map((x,i)=>'<div class="result"><div><b>'+esc(translatedName(x.name))+'</b><small>'+esc(x.brand||'Základní potravina')+' · '+Math.round(+x.kcal_per_100g||0)+' kcal/100 g · B '+(+x.protein_g||0)+' g · S '+(+x.carbs_g||0)+' g · T '+(+x.fat_g||0)+' g</small></div><button class="small" data-local-add="'+i+'">Přidat</button></div>').join(''):'<div class="notice">V místní databázi se nic nenašlo.</div>';
+ $('results').innerHTML=html+$('results').innerHTML;
+ $('status').textContent='Místní katalog: '+found.length+' · Online výrobky: výsledky níže. Katalog funguje i bez připojení.';
+}
+$('search').onclick=localSearch;
+$('q').onkeydown=e=>{if(e.key==='Enter')localSearch()};
+$('results').onclick=e=>{
+ const b=e.target.closest('[data-local-add]');
+ if(!b){oldResultsClick?.call($('results'),e);return}
+ const x=lastLocal[+b.dataset.localAdd];if(!x)return;
+ const grams=Number(prompt('Zadejte množství v gramech','100'));if(!grams||grams<=0)return;
+ const db=JSON.parse(localStorage.getItem('kal_diary')||'{}'),date=$('date').value||new Date().toISOString().slice(0,10);
+ db[date]??=[];db[date].push({name:translatedName(x.name)+(x.brand?' – '+x.brand:''),g:grams,kcal:+x.kcal_per_100g||0,p:+x.protein_g||0,c:+x.carbs_g||0,f:+x.fat_g||0,meal:'Snídaně'});
+ localStorage.setItem('kal_diary',JSON.stringify(db));if(window.render)window.render();document.dispatchEvent(new Event('kal:updated'));
+ $('status').textContent='Potravina přidána do jídelníčku.';
+};
+fetch('./foods-db.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{foods=Array.isArray(data)?data:[];loaded=true;$('status').textContent='Vlastní katalog připraven: '+foods.length.toLocaleString('cs-CZ')+' potravin. Vyhledávání výrobků přes Open Food Facts je také dostupné.'}).catch(e=>{$('status').textContent='Místní katalog se nepodařilo načíst; zůstává dostupné online vyhledávání. '+e.message});
+})();
+</script>
+
+</body></html>
