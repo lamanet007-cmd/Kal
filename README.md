@@ -42,3 +42,8 @@ Jídelníček, profil, recepty, hmotnost, aktivity a pitný režim se ukládají
 - Android obal: Capacitor 6.
 - Hosting webu: Render Static Site.
 - Android build: GitHub Actions + JDK 17 + Node 20.
+
+
+## Databáze potravin
+
+Aplikace obsahuje také místní katalog 7 795 potravin s nutričními hodnotami na 100 g, uložený v `foods-db.json` (pro Android kopie v `www/foods-db.json`). Katalog je odvozen z projektu [TempoLife Food Nutrition Dataset](https://github.com/tempolife-app/tempo-food-db), licence CC-BY-4.0. Povinné uvedení zdroje: „Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0.“ Část hodnot vychází z USDA FoodData Central. Katalog doplňuje online vyhledávání značkových výrobků přes Open Food Facts; nejde o úplnou českou produktovou databázi.
