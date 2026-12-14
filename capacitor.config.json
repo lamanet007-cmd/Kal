@@ -1,0 +1,9 @@
+{
+  "appId": "cz.kal.kaloricketabulky",
+  "appName": "Kal – Moje kalorické tabulky",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
